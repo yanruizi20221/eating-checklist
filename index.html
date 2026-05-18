@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>今天吃什么 🍽️</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #f4f9f4;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: #3a5a3a;
+    min-height: 100vh;
+    padding-bottom: 120px;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ===== 头部 ===== */
+  .header {
+    text-align: center;
+    padding: 24px 16px 8px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: linear-gradient(180deg, #f4f9f4 80%, rgba(244,249,244,0));
+  }
+  .header h1 {
+    font-size: 22px;
+    font-weight: 700;
+    color: #4a7c4f;
+    letter-spacing: 2px;
+  }
+  .header .subtitle {
+    font-size: 12px;
+    color: #8ab08a;
+    margin-top: 2px;
+  }
+
+  /* ===== 模式切换 ===== */
+  .mode-toggle {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin: 12px 16px 16px;
+    background: #e8f0e8;
+    border-radius: 22px;
+    padding: 3px;
+    position: sticky;
+    top: 56px;
+    z-index: 10;
+  }
+  .mode-toggle button {
+    flex: 1;
+    max-width: 140px;
+    padding: 8px 0;
+    border: none;
+    border-radius: 20px;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    background: transparent;
+    color: #7a9a7a;
+    transition: all 0.25s;
+  }
+  .mode-toggle button.active {
+    background: #fff;
+    color: #4a7c4f;
+    font-weight: 600;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+  }
+
+  /* ===== 双人选择栏 ===== */
+  .couple-bar {
+    display: none;
+    justify-content: center;
+    gap: 10px;
+    margin: 0 16px 16px;
+    position: sticky;
+    top: 108px;
+    z-index: 9;
+    background: #f4f9f4;
+    padding: 4px 0;
+  }
+  body.couple-mode .couple-bar { display: flex; }
+  .couple-bar button {
+    padding: 7px 18px;
+    border-radius: 18px;
+    border: 2px solid transparent;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.2s;
+  }
+  .couple-bar .btn-cat {
+    color: #5a9a6a;
+    border-color: #c8e0c8;
+  }
+  .couple-bar .btn-cat.active {
+    background: #f0f8f2;
+    border-color: #7cbf7c;
+    font-weight: 600;
+  }
+  .couple-bar .btn-dog {
+    color: #5a8aaa;
+    border-color: #c8d8e8;
+  }
+  .couple-bar .btn-dog.active {
+    background: #f0f4fa;
+    border-color: #6a9ecb;
+    font-weight: 600;
+  }
+  .couple-bar .badge {
+    display: inline-block;
+    min-width: 18px;
+    height: 18px;
+    line-height: 18px;
+    border-radius: 9px;
+    font-size: 10px;
+    text-align: center;
+    margin-left: 4px;
+    color: #fff;
+  }
+  .couple-bar .btn-cat .badge { background: #7cbf7c; }
+  .couple-bar .btn-dog .badge { background: #6a9ecb; }
+
+  /* ===== 分类区块 ===== */
+  .section {
+    margin: 0 16px 12px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1px solid rgba(150,190,150,0.2);
+    transition: border-color 0.2s;
+  }
+  .section.included { border-color: rgba(120,180,120,0.45); }
+
+  .sec-header {
+    display: flex;
+    align-items: center;
+    padding: 12px 16px;
+    cursor: pointer;
+  }
+  .sec-header .emoji { font-size: 20px; margin-right: 8px; flex-shrink: 0; }
+  .sec-header .name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #4a7c4f;
+    flex: 1;
+  }
+  .sec-header .arrow {
+    font-size: 11px;
+    color: #a0c0a0;
+    transition: transform 0.25s;
+    margin-right: 10px;
+  }
+  .section.open .sec-header .arrow { transform: rotate(90deg); }
+
+  .cat-toggle {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    border: 2px solid #d0e0d0;
+    flex-shrink: 0;
+    cursor: pointer;
+    background: #fff;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    color: transparent;
+  }
+  .cat-toggle.on {
+    background: #7cbf7c;
+    border-color: #7cbf7c;
+    color: #fff;
+  }
+
+  .sec-grid {
+    display: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 16px 14px;
+  }
+  .section.open .sec-grid { display: grid; }
+
+  /* 菜品标签 */
+  .item { position: relative; }
+  .item input { position: absolute; opacity: 0; pointer-events: none; }
+  .item label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 8px;
+    border-radius: 12px;
+    font-size: 13px;
+    cursor: pointer;
+    background: #fff;
+    color: #5a8a5a;
+    border: 1.5px solid #e0ece0;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .item label:active { transform: scale(0.96); }
+  .item input:checked + label {
+    background: #d8f0d8;
+    border-color: #7cbf7c;
+    color: #3a6a3a;
+    font-weight: 500;
+  }
+
+  body.couple-mode.cat-turn .item input:checked + label {
+    background: #d8f0d8;
+    border-color: #7cbf7c;
+    color: #3a6a3a;
+  }
+  body.couple-mode.dog-turn .item input:checked + label {
+    background: #e0ecf6;
+    border-color: #6a9ecb;
+    color: #3a5a7a;
+  }
+
+  /* ===== 底部栏 ===== */
+  .bottom-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(10px);
+    border-top: 1px solid #e0ece0;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    align-items: center;
+    z-index: 20;
+  }
+  .bottom-bar button {
+    padding: 10px 14px;
+    border-radius: 22px;
+    border: none;
+    font-size: 13px;
+    font-family: inherit;
+    cursor: pointer;
+    transition: all 0.2s;
+    white-space: nowrap;
+  }
+  .bottom-bar button:active { transform: scale(0.95); }
+  .btn-wheel {
+    background: linear-gradient(135deg, #f5d67b, #f0c040);
+    color: #5a4010;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(200,160,60,0.25);
+  }
+  .btn-random {
+    background: #7cbf7c;
+    color: #fff;
+    font-weight: 600;
+    box-shadow: 0 2px 8px rgba(100,160,100,0.3);
+  }
+  .btn-match {
+    display: none;
+    background: #fff;
+    color: #5a9a6a;
+    border: 1.5px solid #7cbf7c;
+    font-weight: 600;
+  }
+  body.couple-mode .btn-match { display: inline-block; }
+  .btn-reset {
+    background: transparent;
+    color: #a0b8a0;
+    font-size: 12px;
+  }
+
+  /* ===== 底部说明 ===== */
+  .bottom-hint {
+    position: fixed;
+    bottom: 68px;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-size: 10px;
+    color: #a0b8a0;
+    z-index: 19;
+    padding: 0 16px;
+    line-height: 1.5;
+    pointer-events: none;
+  }
+
+  /* ===== 页面中间结果弹层 ===== */
+  .toast-center {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    z-index: 90;
+    background: #fff;
+    border-radius: 20px;
+    padding: 28px 24px;
+    text-align: center;
+    box-shadow: 0 8px 40px rgba(80,120,80,0.2);
+    max-width: 300px;
+    width: 85%;
+    transition: transform 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    pointer-events: none;
+  }
+  .toast-center.show {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  .toast-center .toast-icon {
+    font-size: 36px;
+    margin-bottom: 8px;
+  }
+  .toast-center .toast-title {
+    font-size: 13px;
+    color: #8ab08a;
+    margin-bottom: 4px;
+  }
+  .toast-center .toast-main {
+    font-size: 20px;
+    font-weight: 700;
+    color: #4a7c4f;
+    line-height: 1.4;
+  }
+  .toast-center .toast-sub {
+    font-size: 12px;
+    color: #9ab89a;
+    margin-top: 6px;
+  }
+  .toast-center .toast-pair {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-top: 4px;
+  }
+  .toast-center .toast-card {
+    padding: 8px 12px;
+    border-radius: 12px;
+    text-align: center;
+  }
+  .toast-center .toast-card.cat-card {
+    background: #f0f8f2;
+    border: 1.5px solid #a3d6a3;
+  }
+  .toast-center .toast-card.dog-card {
+    background: #f0f4fa;
+    border: 1.5px solid #a0c4e0;
+  }
+  .toast-center .toast-card .card-emoji {
+    font-size: 22px;
+  }
+  .toast-center .toast-card .card-name {
+    font-size: 14px;
+    font-weight: 600;
+    color: #4a7c4f;
+    margin-top: 2px;
+  }
+  .toast-dismiss {
+    position: fixed;
+    inset: 0;
+    z-index: 89;
+    display: none;
+  }
+  .toast-dismiss.show { display: block; }
+
+  /* ===== 转盘弹窗 ===== */
+  .wheel-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    flex-direction: column;
+  }
+  .wheel-overlay.show { display: flex; }
+  .wheel-box {
+    background: #fff;
+    border-radius: 24px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+    max-width: 360px;
+    width: 90%;
+  }
+  .wheel-box .wheel-hint {
+    font-size: 11px;
+    color: #9ab89a;
+    margin-bottom: 10px;
+    line-height: 1.5;
+  }
+  .wheel-box canvas { display: block; margin: 0 auto; }
+  .wheel-box .wheel-result {
+    font-size: 16px;
+    font-weight: 600;
+    color: #4a7c4f;
+    margin: 12px 0;
+    min-height: 24px;
+  }
+  .wheel-box .btn-spin {
+    display: inline-block;
+    width: 56px;
+    height: 56px;
+    line-height: 56px;
+    border-radius: 50%;
+    background: #7cbf7c;
+    color: #fff;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    border: none;
+    margin: 8px;
+    transition: all 0.2s;
+  }
+  .wheel-box .btn-spin:active { transform: scale(0.9); }
+  .wheel-box .btn-spin:disabled { opacity: 0.5; pointer-events: none; }
+  .wheel-box .btn-close {
+    padding: 8px 24px;
+    border-radius: 16px;
+    border: none;
+    background: #f0f4f0;
+    color: #8a9a8a;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+  }
+
+  /* ===== 匹配弹窗 ===== */
+  .match-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.45);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+  }
+  .match-overlay.show { display: flex; }
+  .match-box {
+    background: #fff;
+    border-radius: 24px;
+    padding: 24px;
+    text-align: center;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.15);
+    max-width: 340px;
+    width: 90%;
+  }
+  .match-box h3 { color: #4a7c4f; margin-bottom: 12px; font-size: 17px; }
+  .match-box .match-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 16px;
+    min-height: 20px;
+  }
+  .match-tag {
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-size: 13px;
+    background: linear-gradient(135deg, #e0f4e0, #e0ecf6);
+    border: 1.5px solid #c0d8c8;
+    color: #4a7a5a;
+  }
+  .match-box .btn-close {
+    margin-top: 8px;
+    padding: 8px 24px;
+    border-radius: 16px;
+    border: none;
+    background: #f0f4f0;
+    color: #8a9a8a;
+    cursor: pointer;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  .match-box .pick-from-match {
+    padding: 10px 22px;
+    border-radius: 20px;
+    border: none;
+    background: #7cbf7c;
+    color: #fff;
+    font-weight: 600;
+    font-size: 14px;
+    font-family: inherit;
+    cursor: pointer;
+    margin: 6px;
+  }
+</style>
+</head>
+<body class="single-mode">
+
+<div class="header">
+  <h1>🥢 今天吃什么</h1>
+  <p class="subtitle">想和你 一起去吃</p>
+</div>
+
+<!-- 模式切换 -->
+<div class="mode-toggle">
+  <button class="active" onclick="setMode('single')">🍽️ 单人模式</button>
+  <button onclick="setMode('couple')">🐱🐶 双人模式</button>
+</div>
+
+<!-- 双人选择器 -->
+<div class="couple-bar">
+  <button class="btn-cat active" onclick="switchTurn('cat')">🐱<span class="badge" id="catCount">0</span></button>
+  <button class="btn-dog" onclick="switchTurn('dog')">🐶<span class="badge" id="dogCount">0</span></button>
+</div>
+
+<!-- 分类列表 -->
+<div id="sections"></div>
+
+<!-- 底部说明 -->
+<div class="bottom-hint" id="bottomHint"></div>
+
+<!-- 底部操作栏 -->
+<div class="bottom-bar">
+  <button class="btn-random" onclick="pickRandom()">🎲 大类随机</button>
+  <button class="btn-wheel" onclick="openWheel()">🎡 勾选转盘</button>
+  <button class="btn-match" onclick="showMatch()">💞 找交集</button>
+  <button class="btn-reset" onclick="resetAll()">重置</button>
+</div>
+
+<!-- 页面中间结果弹层 -->
+<div class="toast-dismiss" id="toastDismiss" onclick="hideToast()"></div>
+<div class="toast-center" id="toast"></div>
+
+<!-- 转盘弹窗 -->
+<div class="wheel-overlay" id="wheelOverlay" onclick="if(event.target===this)closeWheel()">
+  <div class="wheel-box">
+    <div class="wheel-hint">🎯 转盘只在<strong>你勾选的菜品</strong>中转动<br>先勾选菜品，再点转盘</div>
+    <canvas id="wheelCanvas" width="280" height="280"></canvas>
+    <div class="wheel-result" id="wheelResult"></div>
+    <button class="btn-spin" id="btnSpin" onclick="spinWheel()">🎲</button>
+    <button class="btn-close" onclick="closeWheel()">关闭</button>
+  </div>
+</div>
+
+<!-- 匹配弹窗 -->
+<div class="match-overlay" id="matchOverlay" onclick="if(event.target===this)closeMatch()">
+  <div class="match-box">
+    <h3>🐱 你俩都想吃的 🐶</h3>
+    <div class="match-tags" id="matchTags"></div>
+    <button class="pick-from-match" onclick="pickFromMatch()">🎲 从这里选一个</button>
+    <br>
+    <button class="btn-close" onclick="closeMatch()">关闭</button>
+  </div>
+</div>
+
+<script>
+const categories = [
+  { id: 'cat1', emoji: '🥘', name: '中式正餐', items: ['湘菜','川菜','江西菜','粤菜','鲁菜','江浙菜','闽菜','东北菜','云南菜','贵州菜','新疆菜','湖北菜'] },
+  { id: 'cat2', emoji: '🍲', name: '火锅类',   items: ['川渝火锅','潮汕牛肉火锅','北京铜锅涮肉','鱼火锅','椰子鸡','羊蝎子','寿喜烧','菌汤火锅','骨汤火锅'] },
+  { id: 'cat3', emoji: '🍖', name: '烧烤类',   items: ['中式烤串','韩式烤肉','日式烧鸟','巴西烤肉','铁板烧','烤鱼'] },
+  { id: 'cat4', emoji: '🌍', name: '异国料理', items: ['日式料理','韩式料理','西餐','墨西哥菜','中东菜','泰国菜','越南菜','印度菜','土耳其菜'] },
+  { id: 'cat5', emoji: '🌶️', name: '特色风味', items: ['海鲜','小龙虾','串串','麻辣香锅','麻辣烫','干锅','焖锅','煲仔','砂锅'] },
+  { id: 'cat6', emoji: '🍜', name: '简餐类',   items: ['米粉','面条','馄饨','饺子','汉堡','披萨','意面','轻食沙拉'] },
+  { id: 'cat7', emoji: '🍰', name: '甜品类',   items: ['冰淇淋','布丁','芝士蛋糕','泡芙','奶油制品','其他'] },
+  { id: 'cat8', emoji: '🍢', name: '小吃夜宵', items: ['卤味','炸物','关东煮','小吃街'] }
+];
+
+let mode = 'single';
+let currentTurn = 'cat';
+
+let selectionSingle = {};
+let selectionCat = {};
+let selectionDog = {};
+
+let catIncluded = {};
+categories.forEach(c => { catIncluded[c.id] = true; });
+
+let toastTimer = null;
+
+// ===== 初始化 =====
+function init() {
+  const sectionsEl = document.getElementById('sections');
+  sectionsEl.innerHTML = categories.map(cat =>
+    `<div class="section open included" id="sec_${cat.id}">
+      <div class="sec-header">
+        <span class="emoji" onclick="toggleSection('sec_${cat.id}')">${cat.emoji}</span>
+        <span class="name" onclick="toggleSection('sec_${cat.id}')">${cat.name}</span>
+        <span class="arrow" onclick="toggleSection('sec_${cat.id}')">▶</span>
+        <div class="cat-toggle on" id="ctg_${cat.id}" onclick="toggleCategory('${cat.id}');event.stopPropagation();">✓</div>
+      </div>
+      <div class="sec-grid" id="grid_${cat.id}"></div>
+    </div>`
+  ).join('');
+  renderAllGrids();
+  updateHints();
+}
+
+function toggleSection(id) {
+  document.getElementById(id).classList.toggle('open');
+}
+
+function toggleCategory(catId) {
+  catIncluded[catId] = !catIncluded[catId];
+  const toggleEl = document.getElementById('ctg_' + catId);
+  const sectionEl = document.getElementById('sec_' + catId);
+  if (catIncluded[catId]) {
+    toggleEl.classList.add('on');
+    toggleEl.textContent = '✓';
+    sectionEl.classList.add('included');
+  } else {
+    toggleEl.classList.remove('on');
+    toggleEl.textContent = '';
+    sectionEl.classList.remove('included');
+  }
+  updateHints();
+}
+
+function renderAllGrids() {
+  categories.forEach(cat => {
+    const grid = document.getElementById('grid_' + cat.id);
+    grid.innerHTML = cat.items.map((item, i) => {
+      const key = cat.id + '_' + i;
+      let checked = false;
+      if (mode === 'single') checked = !!selectionSingle[key];
+      else checked = currentTurn === 'cat' ? !!selectionCat[key] : !!selectionDog[key];
+      return `<div class="item">
+        <input type="checkbox" id="${key}" ${checked ? 'checked' : ''} onchange="toggleItem('${key}')" />
+        <label for="${key}">${item}</label>
+      </div>`;
+    }).join('');
+  });
+  updateHints();
+}
+
+function toggleItem(key) {
+  const checked = document.getElementById(key).checked;
+  if (mode === 'single') {
+    selectionSingle[key] = checked;
+  } else {
+    if (currentTurn === 'cat') selectionCat[key] = checked;
+    else selectionDog[key] = checked;
+    document.getElementById(currentTurn === 'cat' ? 'catCount' : 'dogCount').textContent =
+      Object.values(currentTurn === 'cat' ? selectionCat : selectionDog).filter(Boolean).length;
+  }
+  updateHints();
+}
+
+// ===== 获取大类随机池 =====
+function getCategoryPoolItems() {
+  const pool = [];
+  categories.forEach(cat => {
+    if (catIncluded[cat.id]) {
+      cat.items.forEach((name, i) => pool.push({ key: cat.id + '_' + i, name }));
+    }
+  });
+  return pool;
+}
+
+// 获取已勾选的菜品（个人勾选）
+function getCheckedItems() {
+  if (mode === 'single') {
+    return Object.entries(selectionSingle).filter(([_, v]) => v).map(([k]) => ({ key: k, name: itemNameByKey(k) }));
+  } else {
+    const all = new Map();
+    Object.entries(selectionCat).filter(([_, v]) => v).forEach(([k]) => all.set(k, itemNameByKey(k)));
+    Object.entries(selectionDog).filter(([_, v]) => v).forEach(([k]) => all.set(k, itemNameByKey(k)));
+    return [...all.entries()].map(([k, v]) => ({ key: k, name: v }));
+  }
+}
+
+function getCatCheckedItems() {
+  return Object.entries(selectionCat).filter(([_, v]) => v).map(([k]) => ({ key: k, name: itemNameByKey(k) }));
+}
+
+function getDogCheckedItems() {
+  return Object.entries(selectionDog).filter(([_, v]) => v).map(([k]) => ({ key: k, name: itemNameByKey(k) }));
+}
+
+function itemNameByKey(key) {
+  const [catId, idx] = key.split('_');
+  const cat = categories.find(c => c.id === catId);
+  return cat ? cat.items[parseInt(idx)] : '';
+}
+
+// ===== 页面中间丝滑弹层 =====
+function showToast(html) {
+  const toast = document.getElementById('toast');
+  const dismiss = document.getElementById('toastDismiss');
+  if (toastTimer) clearTimeout(toastTimer);
+  toast.innerHTML = html;
+  toast.classList.add('show');
+  dismiss.classList.add('show');
+  toastTimer = setTimeout(hideToast, 3500);
+}
+
+function hideToast() {
+  document.getElementById('toast').classList.remove('show');
+  document.getElementById('toastDismiss').classList.remove('show');
+  if (toastTimer) clearTimeout(toastTimer);
+}
+
+// ===== 随机选 — 从开启的大类中随机（不需勾选菜品） =====
+function pickRandom() {
+  const pool = getCategoryPoolItems();
+  if (pool.length === 0) {
+    showToast('<div class="toast-icon">😅</div><div class="toast-main">至少开启一个大类哦</div>');
+    return;
+  }
+  const pick = pool[Math.floor(Math.random() * pool.length)];
+  showToast('<div class="toast-icon">🎉</div><div class="toast-title">大类随机结果</div><div class="toast-main">' + pick.name + '</div><div class="toast-sub">从已开启的大类中随机选取</div>');
+}
+
+// ===== 匹配 =====
+function showMatch() {
+  const catItems = getCatCheckedItems();
+  const dogItems = getDogCheckedItems();
+
+  if (catItems.length === 0 || dogItems.length === 0) {
+    showToast('<div class="toast-icon">😅</div><div class="toast-main">两个人都还没选呢</div><div class="toast-sub">各自先勾选想吃的菜品吧</div>');
+    return;
+  }
+
+  const catSet = new Set(catItems.map(x => x.name));
+  const dogSet = new Set(dogItems.map(x => x.name));
+  const intersection = catItems.filter(x => dogSet.has(x.name));
+
+  const tagsEl = document.getElementById('matchTags');
+  if (intersection.length === 0) {
+    // 找不到交集：各抽一个，页面中间丝滑显示
+    const rCat = catItems[Math.floor(Math.random() * catItems.length)];
+    const rDog = dogItems[Math.floor(Math.random() * dogItems.length)];
+    showToast(
+      '<div class="toast-icon">🤷</div><div class="toast-title">没有共同想吃的，各自抽一个吧</div>' +
+      '<div class="toast-pair">' +
+        '<div class="toast-card cat-card"><div class="card-emoji">🐱</div><div class="card-name">' + rCat.name + '</div></div>' +
+        '<div class="toast-card dog-card"><div class="card-emoji">🐶</div><div class="card-name">' + rDog.name + '</div></div>' +
+      '</div>' +
+      '<div class="toast-sub">点击弹层关闭</div>'
+    );
+  } else {
+    tagsEl.innerHTML = intersection.map(x => `<span class="match-tag">${x.name}</span>`).join('');
+    document.getElementById('matchOverlay')._intersection = intersection.map(x => x.name);
+    document.getElementById('matchOverlay').classList.add('show');
+  }
+}
+
+function closeMatch() {
+  document.getElementById('matchOverlay').classList.remove('show');
+}
+
+function pickFromMatch() {
+  const items = document.getElementById('matchOverlay')._intersection || [];
+  if (items.length === 0) return;
+  const pick = items[Math.floor(Math.random() * items.length)];
+  closeMatch();
+  showToast('<div class="toast-icon">💞</div><div class="toast-title">从共同想吃的里面选</div><div class="toast-main">' + pick + '</div>');
+}
+
+// ===== 模式切换 =====
+function setMode(m) {
+  hideToast();
+  mode = m;
+  if (m === 'couple') {
+    document.body.className = 'couple-mode cat-turn';
+    currentTurn = 'cat';
+    document.querySelector('.btn-cat').classList.add('active');
+    document.querySelector('.btn-dog').classList.remove('active');
+    document.getElementById('catCount').textContent = Object.values(selectionCat).filter(Boolean).length;
+    document.getElementById('dogCount').textContent = Object.values(selectionDog).filter(Boolean).length;
+  } else {
+    document.body.className = 'single-mode';
+  }
+  document.querySelectorAll('.mode-toggle button').forEach((b, i) => {
+    b.classList.toggle('active', (i === 0 && m === 'single') || (i === 1 && m === 'couple'));
+  });
+  renderAllGrids();
+}
+
+function switchTurn(who) {
+  currentTurn = who;
+  document.body.className = 'couple-mode ' + (who === 'cat' ? 'cat-turn' : 'dog-turn');
+  document.querySelector('.btn-cat').classList.toggle('active', who === 'cat');
+  document.querySelector('.btn-dog').classList.toggle('active', who === 'dog');
+  renderAllGrids();
+}
+
+// ===== 转盘 — 只在已勾选的菜品中转动 =====
+let wheelItems = [];
+let wheelAngle = 0;
+let wheelSpinning = false;
+
+function openWheel() {
+  const checked = getCheckedItems();
+  if (checked.length === 0) {
+    showToast('<div class="toast-icon">😅</div><div class="toast-title">还没勾选菜品</div><div class="toast-sub">先点选想吃的菜品，再用转盘决定</div>');
+    return;
+  }
+  if (checked.length < 2) {
+    showToast('<div class="toast-icon">😅</div><div class="toast-title">至少勾选 2 个菜品</div><div class="toast-sub">转盘需要至少两个选项哦</div>');
+    return;
+  }
+  wheelItems = checked.map(x => x.name);
+  document.getElementById('wheelOverlay').classList.add('show');
+  document.getElementById('wheelResult').textContent = '';
+  wheelAngle = 0;
+  wheelSpinning = false;
+  drawWheel();
+}
+
+function closeWheel() {
+  document.getElementById('wheelOverlay').classList.remove('show');
+}
+
+function drawWheel(rotateDeg = 0) {
+  const canvas = document.getElementById('wheelCanvas');
+  const ctx = canvas.getContext('2d');
+  const cx = 140, cy = 140, r = 130;
+  const n = wheelItems.length;
+  const sliceAngle = (2 * Math.PI) / n;
+
+  ctx.clearRect(0, 0, 280, 280);
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 4, 0, 2 * Math.PI);
+  ctx.fillStyle = '#e0e8e0';
+  ctx.fill();
+
+  const colors = ['#d8f0d8','#f0f8f0','#e0f0e0','#f4faf4','#e8f4e8','#f8fcf8',
+                  '#dcf0dc','#f2f8f2','#e4f2e4','#f6faf6','#ecf4ec','#fafcfa'];
+
+  for (let i = 0; i < n; i++) {
+    const startAngle = rotateDeg * Math.PI / 180 + i * sliceAngle - Math.PI / 2;
+    const endAngle = startAngle + sliceAngle;
+
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.arc(cx, cy, r, startAngle, endAngle);
+    ctx.closePath();
+    ctx.fillStyle = colors[i % colors.length];
+    ctx.fill();
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    const midAngle = startAngle + sliceAngle / 2;
+    ctx.rotate(midAngle);
+    ctx.fillStyle = '#4a7a4a';
+    ctx.font = 'bold 12px "PingFang SC","Microsoft YaHei",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(wheelItems[i].slice(0, 4), r * 0.72, 4);
+    ctx.restore();
+  }
+
+  ctx.beginPath();
+  ctx.arc(cx, cy, 22, 0, 2 * Math.PI);
+  ctx.fillStyle = '#fff';
+  ctx.fill();
+  ctx.strokeStyle = '#c0d8c0';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - r + 4);
+  ctx.lineTo(cx - 10, cy - r - 12);
+  ctx.lineTo(cx + 10, cy - r - 12);
+  ctx.closePath();
+  ctx.fillStyle = '#f08080';
+  ctx.fill();
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+}
+
+function spinWheel() {
+  if (wheelSpinning) return;
+  wheelSpinning = true;
+  document.getElementById('btnSpin').disabled = true;
+  document.getElementById('wheelResult').textContent = '';
+
+  const spins = 5 + Math.random() * 4;
+  const totalDeg = spins * 360 + Math.random() * 360;
+  const duration = 3000 + Math.random() * 1500;
+  const startAngle = wheelAngle;
+  const startTime = performance.now();
+
+  function animate(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    const currentDeg = startAngle + totalDeg * eased;
+    drawWheel(currentDeg);
+
+    if (progress < 1) {
+      requestAnimationFrame(animate);
+    } else {
+      const n = wheelItems.length;
+      const sliceAngle = 360 / n;
+      const normalized = ((currentDeg % 360) + 360) % 360;
+      const idx = Math.floor(normalized / sliceAngle) % n;
+      const result = wheelItems[n - 1 - idx];
+      document.getElementById('wheelResult').textContent = '✨ ' + result + ' ✨';
+      wheelAngle = currentDeg;
+      wheelSpinning = false;
+      document.getElementById('btnSpin').disabled = false;
+    }
+  }
+  requestAnimationFrame(animate);
+}
+
+// ===== 重置 =====
+function resetAll() {
+  hideToast();
+  selectionSingle = {};
+  selectionCat = {};
+  selectionDog = {};
+  document.getElementById('catCount').textContent = '0';
+  document.getElementById('dogCount').textContent = '0';
+  categories.forEach(c => { catIncluded[c.id] = true; });
+  document.querySelectorAll('.cat-toggle').forEach(el => { el.classList.add('on'); el.textContent = '✓'; });
+  document.querySelectorAll('.section').forEach(el => el.classList.add('included'));
+  renderAllGrids();
+}
+
+// ===== 底部说明 =====
+function updateHints() {
+  const included = Object.values(catIncluded).filter(Boolean).length;
+  const checked = getCheckedItems().length;
+  const el = document.getElementById('bottomHint');
+
+  let parts = [];
+  parts.push('🎲 <b>大类随机</b>：从 ' + included + ' 个开启的大类中随机选取（无需勾选菜品）');
+
+  if (mode === 'single') {
+    if (checked > 0) {
+      parts.push('🎡 <b>勾选转盘</b>：在已勾选的 ' + checked + ' 个菜品间转动');
+    } else {
+      parts.push('🎡 <b>勾选转盘</b>：先勾选菜品，再点转盘');
+    }
+  } else {
+    const c = Object.values(selectionCat).filter(Boolean).length;
+    const d = Object.values(selectionDog).filter(Boolean).length;
+    if (c + d > 0) {
+      parts.push('🎡 <b>勾选转盘</b>：在两人已勾选的 ' + (c + d) + ' 个菜品间转动');
+    } else {
+      parts.push('🎡 <b>勾选转盘</b>：两人各自勾选菜品，再点转盘');
+    }
+  }
+
+  el.innerHTML = parts.join('&nbsp;&nbsp;·&nbsp;&nbsp;');
+}
+
+init();
+</script>
+</body>
+</html>
