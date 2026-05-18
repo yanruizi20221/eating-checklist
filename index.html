@@ -702,7 +702,7 @@ function hideToast() {
 function pickRandom() {
   const pool = getCategoryPoolItems();
   if (pool.length === 0) {
-    showToast('<div class="toast-icon">😅</div><div class="toast-main">至少开启一个大类哦</div>');
+    showToast('<div class="toast-icon">🍃</div><div class="toast-main">至少开启一个大类哦</div>');
     return;
   }
   const pick = pool[Math.floor(Math.random() * pool.length)];
@@ -715,7 +715,7 @@ function showMatch() {
   const dogItems = getDogCheckedItems();
 
   if (catItems.length === 0 || dogItems.length === 0) {
-    showToast('<div class="toast-icon">😅</div><div class="toast-main">两个人都还没选呢</div><div class="toast-sub">各自先勾选想吃的菜品吧</div>');
+    showToast('<div class="toast-icon">🍃</div><div class="toast-main">两个人都还没选呢</div><div class="toast-sub">各自先勾选想吃的菜品吧</div>');
     return;
   }
 
@@ -791,11 +791,11 @@ let wheelSpinning = false;
 function openWheel() {
   const checked = getCheckedItems();
   if (checked.length === 0) {
-    showToast('<div class="toast-icon">😅</div><div class="toast-title">还没勾选菜品</div><div class="toast-sub">先点选想吃的菜品，再用转盘决定</div>');
+    showToast('<div class="toast-icon">🍃</div><div class="toast-title">还没勾选菜品</div><div class="toast-sub">先点选想吃的菜品，再用转盘决定</div>');
     return;
   }
   if (checked.length < 2) {
-    showToast('<div class="toast-icon">😅</div><div class="toast-title">至少勾选 2 个菜品</div><div class="toast-sub">转盘需要至少两个选项哦</div>');
+    showToast('<div class="toast-icon">🍃</div><div class="toast-title">至少勾选 2 个菜品</div><div class="toast-sub">转盘需要至少两个选项哦</div>');
     return;
   }
   wheelItems = checked.map(x => x.name);
